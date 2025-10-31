@@ -1,64 +1,107 @@
-# Task 1 — Taskrunner REST API (Java + Spring Boot + MongoDB)
+# 🧩 Task 1 — Taskrunner REST API (Java + Spring Boot + MongoDB)
 
-**Candidate:** <Kavin Kishore A>  
-**Date:** <31/10/2025/9:10 PM>
-
----
-
-## Overview
-
-Simple Spring Boot REST API that stores **Task** objects in MongoDB and allows you to search, create, delete, and run them.  
-Each `Task` contains:
-- `id`, `name`, `owner`, `command`
-- A list of `taskExecutions` showing each command run and its output.
+**Candidate:** Kavin Kishore A  
+**Date:** 31/10/2025, 9:10 PM  
 
 ---
 
-## How to Run
+## 📘 Overview
+
+A simple **Spring Boot REST API** that manages **Task** objects stored in **MongoDB**.  
+Each task can be created, searched, deleted, and executed, with each execution stored as a record.
+
+---
+
+## ⚙️ How to Run
 
 1. **Start MongoDB**
-    - Option 1:
-      ```bash
-      docker run -p 27017:27017 -d mongo:6
-      ```
-    - Option 2 (Windows service):  
-      Make sure the `MongoDB` service is running.
+   - Option 1 (Docker):
+     ```bash
+     docker run -p 27017:27017 -d mongo:6
+     ```
+   - Option 2 (Windows):
+     Make sure the **MongoDB service** is running locally.
 
-2. **Open in IntelliJ IDEA**
-    - Import as Maven project.
-    - Run the `com.example.taskrunner.TaskrunnerApplication` main class.
+2. **Run Application**
+   - Open the project in **IntelliJ IDEA** (as a Maven project).
+   - Run the main class:
+     ```
+     com.example.taskrunner.TaskrunnerApplication
+     ```
 
-3. **Access the API**
-   Base URL → `http://localhost:8080/api/tasks`
+3. **Base API URL**
+   - http://localhost:8080/api/tasks
+
+
+📝 **Note:**  
+All API tests were executed using **Windows PowerShell**, producing identical results to `curl`.
 
 ---
 
-## Sample cURL Requests
+## 📡 API Examples
 
-**PUT – Create or Update a Task**
+**Create or Update Task**
 ```bash
-curl -X PUT http://localhost:8080/api/tasks \
-  -H "Content-Type: application/json" \
-  -d '{"id":"123","name":"Print Hello","owner":"<Your Full Name>","command":"echo Hello World!"}'
+Invoke-RestMethod -Uri "http://localhost:8080/api/tasks" -Method PUT `
+-Headers @{ "Content-Type" = "application/json" } `
+-Body '{"id":"123","name":"Print Hello","owner":"Kavin Kishore","command":"echo Hello World!"}'
+
+Get All Tasks
+Invoke-RestMethod -Uri "http://localhost:8080/api/tasks"
+
+Search Tasks
+Invoke-RestMethod -Uri "http://localhost:8080/api/tasks/search?q=Hello"
+
+Run Task
+Invoke-RestMethod -Uri "http://localhost:8080/api/tasks/123/run" -Method PUT
+
+Delete Task
+Invoke-RestMethod -Uri "http://localhost:8080/api/tasks/123" -Method DELETE
 
 ---
 
-## 📸 Screenshots (with date/time and name visible)
+🧠 MongoDB
 
-All screenshots are located in the `screenshots/` folder.
+MongoDB stores two collections:
 
-1. **Create task (PUT /api/tasks) response**  
-   ![Create task](screenshots/1_put_task_response.png)
+tasks → stores task details (id, name, owner, command)
+taskExecutions → stores execution logs and results
 
-2. **MongoDB Compass showing `tasks` collection**  
-   ![Tasks in MongoDB Compass](screenshots/2_tasks_in_compass.png)
+Default connection URI (in application.properties):
+spring.data.mongodb.uri=mongodb://localhost:27017/tasksdb
 
-3. **Run task (PUT /api/tasks/{id}/run) response**  
-   ![Run task](screenshots/3_run_task_response.png)
+---
 
-4. **MongoDB Compass showing TaskExecution saved**  
-   ![TaskExecution in Compass](screenshots/4_compass_taskexecution.png)
+📸 Screenshots
 
-5. **IntelliJ console showing app startup and execution logs**  
-   ![IntelliJ logs](screenshots/5_intellij_logs.png)
+All screenshots are stored in the /screenshots folder.
+| # | Description                                   | File                          |
+| - | --------------------------------------------- | ----------------------------- |
+| 1 | PowerShell PUT request creating task          | `1_powershell_put_task.png`   |
+| 2 | MongoDB Compass showing `tasksdb`             | `2_compass_taskdb.png`        |
+| 3 | PUT TaskExecution command                     | `3_put_taskexecution.png`     |
+| 4 | MongoDB Compass showing task execution record | `4_compass_taskexecution.png` |
+| 5 | GET all tasks output                          | `5_get_all_tasks.png`         |
 
+---
+
+📂 Repository Structure
+taskrunner/
+ ├── src/
+ │   ├── main/java/com/example/taskrunner/
+ │   │   ├── controller/TaskController.java
+ │   │   ├── model/Task.java
+ │   │   ├── model/TaskExecution.java
+ │   │   ├── repo/TaskRepository.java
+ │   │   ├── service/TaskService.java
+ │   │   ├── util/CommandValidator.java
+ │   │   └── TaskrunnerApplication.java
+ │   └── resources/
+ │       ├── application.properties
+ │       └── application.yml
+ ├── screenshots/
+ ├── pom.xml
+ ├── README.md
+ ├── mvnw
+ ├── mvnw.cmd
+ └── .gitignore
