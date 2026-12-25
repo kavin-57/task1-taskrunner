@@ -10,7 +10,7 @@
 A **Spring Boot REST API** that manages **Task** objects stored in **MongoDB**.
 Each task has a shell command; tasks can be created, searched, deleted, and executed, with every execution recorded (start time, end time, output) on the task itself.
 
-Commands are checked against a small safety blocklist before they're stored or run (see **Command validation** below) — this is a basic sanity check, not a sandbox.
+Commands are checked against a small allowlist before they're stored or run (see **Command validation** below) — this is a basic sanity check, not a sandbox.
 
 ---
 
@@ -79,15 +79,18 @@ Invoke-RestMethod -Uri "http://localhost:8080/api/tasks/123" -Method Delete
 
 ## ✅ Command validation
 
-Before a task is saved or run, its `command` is checked by `CommandValidator`:
+Before a task is saved or run, `CommandValidator` checks its `command`:
 
-- Rejects commands whose first word is a destructive/system-altering operation (`rm`, `sudo`, `shutdown`, `reboot`, `mkfs`, `dd`, `chmod`, `chown`, `kill`, ...).
-- Rejects known fork-bomb patterns (`:(){ :|:& };:`).
-- Rejects command substitution (`` ` `` or `$(...)`), which can hide a second command inside the first.
+- The first word must be one of `date`, `dir`, `echo`, `hostname`, `ls`, `pwd`, `sleep`, `uname`, `ver`, `whoami`.
+- Characters that chain, redirect, substitute or expand (`& | ; < > ` $ ( ) { } % ^`) and line breaks are rejected.
+
+A run is stopped after 30 seconds, and only the first 64 KB of output is kept.
+
+The API has **no authentication** and commands run directly on the host, so the server listens on `127.0.0.1` only. This validation is not a sandbox; do not expose the service to a network.
 
 A rejected command returns **400 Bad Request** with a JSON body explaining why, e.g.:
 ```json
-{ "error": "Command starts with a disallowed operation: \"rm\"." }
+{ "error": "Command contains a disallowed character: \"&\"." }
 ```
 
 A request for a task that doesn't exist returns **404 Not Found**:
@@ -136,6 +139,7 @@ taskrunner/
  │   │   ├── repo/TaskRepository.java
  │   │   ├── service/TaskService.java
  │   │   ├── util/CommandValidator.java
+ │   │   ├── util/CommandRunner.java
  │   │   ├── exception/TaskNotFoundException.java
  │   │   ├── exception/InvalidCommandException.java
  │   │   ├── exception/GlobalExceptionHandler.java

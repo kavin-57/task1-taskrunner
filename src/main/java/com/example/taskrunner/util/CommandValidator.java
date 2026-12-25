@@ -1,22 +1,25 @@
 package com.example.taskrunner.util;
 
+import java.util.Locale;
 import java.util.Set;
 
 /**
- * A lightweight safety check on task commands.
+ * Decides which task commands may be stored and run.
  *
- * <p>This is NOT a sandbox or a security boundary -- an accepted command still
- * runs with whatever privileges this process has. It simply refuses to
- * store/run commands that are obviously destructive, or that try to hide a
- * second command inside the first one via command substitution.
+ * <p>Commands run through a shell on the host, so this is an allowlist: the
+ * first word must be a known read-only command, and characters that could
+ * chain, redirect, substitute or expand into something else are rejected.
+ * It is still not a sandbox -- the command runs with this process's privileges.
  */
 public final class CommandValidator {
 
-    private static final Set<String> DANGEROUS_FIRST_WORDS = Set.of(
-            "rm", "sudo", "shutdown", "reboot", "halt", "poweroff",
-            "mkfs", "dd", "format", "del", "rmdir", "kill", "pkill",
-            "taskkill", "chmod", "chown", "init", "systemctl", "passwd"
+    private static final Set<String> ALLOWED_COMMANDS = Set.of(
+            "echo", "date", "whoami", "hostname", "pwd", "ls", "dir", "ver", "uname", "sleep"
     );
+
+    // Covers both sh and cmd.exe: & | ; chain, < > redirect, ` $ ( ) { } substitute,
+    // % expands variables on Windows, ^ is cmd's escape character.
+    private static final String FORBIDDEN_CHARACTERS = "&|;<>`$(){}%^";
 
     private CommandValidator() {
     }
@@ -33,18 +36,19 @@ public final class CommandValidator {
             return "Command must not be empty.";
         }
 
-        String trimmed = command.trim();
-        String firstWord = trimmed.split("\\s+", 2)[0].toLowerCase();
-        if (DANGEROUS_FIRST_WORDS.contains(firstWord)) {
-            return "Command starts with a disallowed operation: \"" + firstWord + "\".";
+        for (char c : command.toCharArray()) {
+            if (Character.isISOControl(c) && c != '\t') {
+                return "Command must be a single line without control characters.";
+            }
+            if (FORBIDDEN_CHARACTERS.indexOf(c) >= 0) {
+                return "Command contains a disallowed character: \"" + c + "\".";
+            }
         }
 
-        String lower = trimmed.toLowerCase();
-        if (lower.contains(":(){") ) {
-            return "Command matches a known fork-bomb pattern.";
-        }
-        if (trimmed.contains("`") || trimmed.contains("$(")) {
-            return "Command uses command substitution (` or $(...)), which is not allowed.";
+        String firstWord = command.trim().split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+        if (!ALLOWED_COMMANDS.contains(firstWord)) {
+            return "Command must start with one of: "
+                    + String.join(", ", ALLOWED_COMMANDS.stream().sorted().toList()) + ".";
         }
 
         return null;
